@@ -1,0 +1,899 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a3157">
+<meta name="mobile-web-app-capable" content="yes">
+<title>전진 역사관 전자 방명록</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --navy:#1a3157; --navy-d:#12233f; --ink:#1b2436; --text:#22304a; --muted:#5b6678;
+  --line:#e1e6ee; --bg:#f3f6f9; --field:#f7f9fb; --white:#fff; --sel:#e8eef8;
+  --blue:#1d5aa8; --red:#b8203a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:clamp(11px,1.25vw,22px)}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--white);color:var(--text);
+  font-family:"Pretendard","Noto Sans KR","Samsung Sans","Malgun Gothic",system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;overscroll-behavior:none}
+input{-webkit-user-select:text;user-select:text}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--white);
+  border-radius:.7rem;font-weight:700;transition:transform .08s,background .15s}
+button:active{transform:scale(.97)}
+button.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+button:disabled{opacity:.45}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;background:var(--bg)}
+.screen.active{display:flex}
+
+/* ---------- header ---------- */
+header.top{height:4.75rem;flex:none;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 2.6rem}
+header.top .brand{display:flex;align-items:center;gap:.9rem;font-size:1.55rem;font-weight:800;color:var(--navy)}
+header.top .brand img{height:2.7rem;cursor:pointer;-webkit-touch-callout:none}
+header.top .sub{margin-left:2.8rem;font-size:1.2rem;color:var(--muted)}
+header.top .home{margin-left:auto;padding:.75rem 2.3rem;font-size:1.15rem}
+.band{height:2.6rem;flex:none;border-bottom:1px solid #e8edf3}
+main{flex:1;min-height:0;padding:1.25rem 2.6rem;display:flex;flex-direction:column}
+.card{background:#fff;border:1px solid var(--line);border-radius:1.3rem}
+footer.bar{flex:none;background:#fff;border-top:1px solid var(--line);height:5.6rem;display:flex;align-items:center;gap:.8rem;padding:0 2.6rem}
+footer.bar button{height:3.1rem;font-size:1.2rem;padding:0 1.8rem}
+.spacer{flex:1}
+
+/* ---------- home ---------- */
+#home{background:#fff;border-top:.5rem solid var(--navy)}
+#home .topline{height:2.5rem;border-bottom:1px solid var(--navy)}
+#home .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:4rem}
+#home .logo{height:9rem}
+#home h1{margin:1.6rem 0 0;font-size:4rem;font-weight:900;color:var(--navy);letter-spacing:.05em}
+#home h2{margin:.3rem 0 0;font-size:1.9rem;font-weight:800;color:var(--navy)}
+#home p{margin:2.2rem 0 2.6rem;color:var(--muted);font-size:1.3rem}
+#home .btn-write{width:25.5rem;height:4.6rem;font-size:1.8rem;border-radius:.9rem}
+#home .btn-list{width:25.5rem;height:3.5rem;font-size:1.3rem;margin-top:.8rem;border-radius:.9rem}
+/* ---------- admin ---------- */
+.adm-head{display:flex;align-items:center;gap:.7rem;margin-bottom:1.1rem;flex-wrap:wrap}
+.adm-head h3{margin:0 1rem 0 0;font-size:2.2rem;font-weight:900;color:var(--ink)}
+.adm-head .sm{color:var(--muted);font-size:1.1rem}
+.adm-head button{height:3rem;padding:0 1.4rem;font-size:1.1rem}
+.adm-head .danger{color:#fff;background:var(--red);border-color:var(--red)}
+.adm-head .outline-danger{color:var(--red);border-color:#e9b8c1}
+.adm-list{flex:1;min-height:0;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:1rem}
+.adm-row{display:flex;align-items:center;gap:1.2rem;padding:.9rem 1.6rem;border-bottom:1px solid var(--line);cursor:pointer}
+.adm-row:last-child{border-bottom:none}
+.adm-row.hd{position:sticky;top:0;background:var(--field);font-weight:800;font-size:1.05rem;color:var(--muted);cursor:default;z-index:1}
+.adm-row.sel{background:#fdf1f3}
+.adm-row input{width:1.6rem;height:1.6rem;accent-color:var(--red);flex:none;pointer-events:none}
+.adm-row.hd input{pointer-events:auto}
+.adm-row .c1{width:8.5rem;flex:none;color:var(--muted);font-size:1.05rem}
+.adm-row .c2{width:14rem;flex:none;font-size:1.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adm-row .c3{flex:1;min-width:0;font-size:1.2rem;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adm-row button{flex:none;height:2.5rem;padding:0 1.2rem;font-size:1rem}
+
+/* ---------- 비밀번호 키패드 ---------- */
+#pin .modal{width:30rem;text-align:center;padding:2rem 2.4rem}
+#pin h4{font-size:1.8rem}
+#pin .hint{margin:.4rem 0 1.2rem;min-height:1.5rem}
+#pin .hint.err{color:var(--red);font-weight:700}
+.dots{display:flex;justify-content:center;gap:.9rem;height:1.6rem;margin-bottom:1.4rem}
+.dots i{width:1.2rem;height:1.2rem;border-radius:50%;border:2px solid var(--navy)}
+.dots i.f{background:var(--navy)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem}
+.keys button{height:4rem;font-size:1.7rem}
+.keys .fn{font-size:1.15rem;color:var(--muted)}
+.pin-foot{display:flex;gap:.7rem;margin-top:1.2rem}
+.pin-foot button{flex:1;height:3.3rem;font-size:1.2rem}
+
+/* ---------- write ---------- */
+.write-card{flex:1;min-height:0;display:flex;flex-direction:column;padding:1.4rem 2.6rem 1.6rem}
+.write-card h3,.detail-card h3{margin:0;text-align:center;font-size:1.9rem;font-weight:900;color:var(--navy)}
+.write-card .hint{text-align:center;color:var(--muted);font-size:1.2rem;margin:.5rem 0 1.4rem}
+.fields{display:flex;gap:2.2rem}
+.field{flex:1;display:flex;align-items:center;height:3.1rem;background:var(--field);border:1px solid var(--line);border-radius:.6rem;overflow:hidden}
+.field .lbl{flex:none;padding:0 1rem;font-weight:800;font-size:1.15rem;border-right:1px solid #d5dbe4;line-height:1.3rem;color:var(--ink)}
+.field .val{flex:1;padding:0 1rem;font-size:1.15rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.padwrap{position:relative;flex:1;height:100%;touch-action:none}
+.padwrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.padwrap .ph{position:absolute;left:1rem;top:50%;transform:translateY(-50%);color:#77818f;font-size:1.15rem;pointer-events:none}
+.padwrap.has .ph{display:none}
+.msgpad{flex:1;min-height:6rem;margin-top:.6rem}
+.lined{background-image:linear-gradient(to bottom,transparent calc(100% - 1px),#e3e8ef calc(100% - 1px));background-size:100% 33.333%}
+.tools{gap:.7rem}
+.tools .pen{width:10rem}
+.tools .pen.on,.tools .eraser.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.tools .eraser.on{background:#4a5a78;border-color:#4a5a78}
+.swatch{width:2.3rem;height:2.3rem;border-radius:50%;border:none;padding:0;margin:0 .25rem;box-shadow:0 0 0 0 #fff}
+.swatch.on{box-shadow:0 0 0 .22rem #fff,0 0 0 .36rem var(--ink)}
+
+/* ---------- confirm ---------- */
+.confirm-card{flex:1;min-height:0;padding:2rem 2.6rem;display:flex;flex-direction:column;overflow:auto}
+.confirm-card h3{margin:0;font-size:2.2rem;font-weight:900;color:var(--ink)}
+.confirm-card .hint{color:var(--muted);font-size:1.2rem;margin:.5rem 0 1.6rem}
+.crow{display:flex;align-items:center;background:var(--field);border:1px solid var(--line);border-radius:.8rem;padding:1.15rem 1.6rem;margin-bottom:.9rem}
+.crow .k{width:10.5rem;flex:none;font-weight:800;font-size:1.25rem;color:var(--ink)}
+.crow .v{flex:1;font-size:1.55rem;color:var(--ink);word-break:keep-all}
+.crow .v.empty{color:#9aa3b1;font-size:1.2rem}
+.crow button{flex:none;width:7.5rem;height:3.1rem;font-size:1.15rem;margin-left:1rem}
+.note{color:var(--muted);font-size:1.1rem;margin-top:.8rem}
+.warn{background:#fff4e5;border:1px solid #f3d19c;color:#7a4a00;border-radius:.6rem;padding:.8rem 1rem;font-size:1.05rem;margin-bottom:1rem;display:none}
+.warn.on{display:block}
+
+/* ---------- list ---------- */
+.list-head{display:flex;align-items:flex-start;margin-bottom:1.3rem}
+.list-head h3{margin:0;font-size:2.6rem;font-weight:900;color:var(--ink)}
+.list-head .sm{color:var(--muted);font-size:1.1rem;margin-top:.5rem}
+.list-head button{margin-left:auto;padding:1rem 2.6rem;font-size:1.3rem}
+#listItems{flex:1;min-height:0;display:flex;flex-direction:column;gap:.9rem}
+.item{display:flex;align-items:center;background:#fff;border:1px solid var(--line);border-radius:1rem;padding:1.15rem 2rem;cursor:pointer}
+.item .d{color:var(--muted);font-size:1.05rem}
+.item .t{font-size:1.55rem;font-weight:800;color:var(--ink);margin-top:.3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .who{color:var(--muted);font-size:1.05rem;margin-left:.8rem;font-weight:500}
+.item .body{flex:1;min-width:0}
+.item button{flex:none;width:7.3rem;height:2.7rem;font-size:1.15rem;margin-left:1rem}
+.empty-box{flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:1.3rem}
+.pager{display:flex;justify-content:center;align-items:center;gap:2.6rem;padding:1rem 0 .4rem}
+.pager button{width:6.5rem;height:3.1rem;font-size:1.2rem}
+.pager span{font-weight:700;font-size:1.2rem;color:var(--muted)}
+
+/* ---------- detail ---------- */
+.detail-card{flex:1;min-height:0;display:flex;flex-direction:column;padding:2rem 2.6rem 1.6rem}
+.detail-card .fields{gap:.9rem;margin:1.4rem 0 .6rem}
+.detail-card .field{flex:none}
+.detail-card .f1{flex:1.1}.detail-card .f2{flex:1}.detail-card .f3{flex:1.1}
+.orig-lbl{text-align:center;color:var(--muted);font-size:1rem;margin-top:.6rem}
+.orig{flex:1;min-height:5rem;margin-top:.3rem;position:relative}
+.orig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.rec-text{text-align:center;font-size:1.1rem;color:var(--muted);margin-top:.6rem}
+
+/* ---------- modal ---------- */
+.overlay{position:fixed;inset:0;background:rgba(40,52,75,.45);display:none;align-items:center;justify-content:center;z-index:20}
+.overlay.on{display:flex}
+.modal{width:52rem;max-width:94vw;max-height:94vh;overflow:auto;background:#fff;border-radius:1.3rem;padding:2.2rem 2.8rem 2.4rem}
+.modal h4{margin:0;font-size:2.1rem;font-weight:900;color:var(--ink)}
+.modal .hint{color:var(--muted);font-size:1.15rem;margin:.4rem 0 1.1rem}
+.tiles{display:flex;flex-wrap:wrap;gap:.6rem}
+.tile{min-width:3.4rem;height:3.4rem;font-size:1.6rem;padding:0 .4rem;border-radius:.6rem}
+.tile.space{color:#9aa3b1;font-size:1rem}
+.tile.on{background:var(--sel);border:2px solid var(--navy)}
+.tile.add{color:var(--muted);font-weight:500}
+.mrow{display:flex;align-items:center;margin:1.3rem 0 .6rem}
+.mrow b{font-size:1.3rem;color:var(--ink)}
+.mrow button{margin-left:auto;padding:.6rem 1.8rem;font-size:1.1rem}
+.mrow button+button{margin-left:.5rem}
+.cands{display:flex;gap:.6rem;flex-wrap:wrap;min-height:3.5rem}
+.cand{width:6.5rem;height:3.5rem;font-size:1.7rem}
+.cand.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.cands .none{color:#9aa3b1;font-size:1.05rem;align-self:center}
+.rewrite{height:8rem;background:var(--field);border:1px solid var(--line);border-radius:.6rem}
+.rewrite .ph{left:50%;transform:translate(-50%,-50%)}
+.mfoot{display:flex;align-items:center;gap:.8rem;margin-top:2rem}
+.result{flex:1;display:flex;align-items:center;background:var(--sel);border-radius:.6rem;height:3.4rem;padding:0 1.2rem;max-width:27rem}
+.result b{flex:none;font-size:1.3rem;margin-right:.8rem;color:var(--ink)}
+.result input{flex:1;min-width:0;border:none;background:transparent;font:inherit;font-size:1.35rem;font-weight:800;color:var(--ink);outline:none}
+.mfoot button{height:3.4rem;font-size:1.25rem}
+.mfoot .c{width:8rem;margin-left:auto}.mfoot .a{width:14rem}
+
+/* busy / toast */
+#busy{z-index:30;flex-direction:column;color:#fff;font-size:1.5rem;font-weight:700;gap:1.2rem}
+.spin{width:3.5rem;height:3.5rem;border:.35rem solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#thanks .modal{text-align:center;width:36rem}
+#thanks img{height:5rem}
+#thanks h4{margin-top:1rem}
+#thanks p{color:var(--muted);font-size:1.25rem}
+#dialog .modal{width:34rem;text-align:center}
+#dialog p{font-size:1.4rem;font-weight:700;color:var(--ink);margin:.4rem 0 2rem;white-space:pre-line}
+#dialog .btns{display:flex;gap:.8rem;justify-content:center}
+#dialog button{width:10rem;height:3.3rem;font-size:1.2rem}
+</style>
+</head>
+<body>
+
+<!-- ================= 홈 ================= -->
+<section id="home" class="screen active">
+  <div class="topline"></div>
+  <div class="center">
+    <img class="logo" id="homeLogo" src="icon-512.png" alt="" draggable="false" style="height:11rem">
+    <h1>전진 역사관</h1>
+    <h2>전자 방명록</h2>
+    <p>전시를 둘러본 소감을 남겨주세요.</p>
+    <button class="primary btn-write" data-go="write">방명록 남기기</button>
+    <button class="btn-list" data-go="list">방명록 보기</button>
+  </div>
+</section>
+
+<!-- ================= 관리자 ================= -->
+<section id="admin" class="screen">
+  <header class="top"><div class="brand"><img class="admin-logo" src="icon-192.png" alt="관리자" draggable="false">전진 역사관</div><div class="sub">방명록 관리</div><button class="home" id="btnAdmLock">잠그고 나가기</button></header>
+  <main style="padding-top:1.6rem">
+    <div class="adm-head">
+      <h3>방명록 관리</h3>
+      <span class="sm" id="admCount"></span>
+      <div class="spacer"></div>
+      <button id="btnExitApp">앱 나가기</button>
+      <button id="btnExport">백업 내보내기</button>
+      <button id="btnChangePw">비밀번호 변경</button>
+      <button class="outline-danger" id="btnDelAll">전체 삭제</button>
+      <button class="danger" id="btnDelSel" disabled>선택 삭제</button>
+    </div>
+    <div class="adm-list" id="admList"></div>
+  </main>
+</section>
+
+<!-- ================= 작성 ================= -->
+<section id="write" class="screen">
+  <header class="top"><div class="brand"><img class="admin-logo" src="icon-192.png" alt="관리자" draggable="false">전진 역사관</div><div class="sub">방명록 작성</div><button class="home" data-go="home">홈으로</button></header>
+  <div class="band"></div>
+  <main>
+    <div class="card write-card">
+      <h3>남기실 말씀</h3>
+      <div class="hint">손가락이나 터치펜으로 편하게 적어주세요.</div>
+      <div class="fields">
+        <div class="field"><span class="lbl">소속</span><div class="padwrap" id="padOrg"><canvas></canvas><span class="ph">소속을 입력해 주세요</span></div></div>
+        <div class="field"><span class="lbl">이름</span><div class="padwrap" id="padName"><canvas></canvas><span class="ph">이름을 입력해 주세요</span></div></div>
+      </div>
+      <div class="padwrap msgpad lined" id="padMsg"><canvas></canvas></div>
+    </div>
+  </main>
+  <footer class="bar tools">
+    <button class="pen on" id="btnPen">펜</button>
+    <button class="swatch on" data-color="#1b2436" style="background:#1b2436" aria-label="검정"></button>
+    <button class="swatch" data-color="#1d5aa8" style="background:#1d5aa8" aria-label="파랑"></button>
+    <button class="swatch" data-color="#b8203a" style="background:#b8203a" aria-label="빨강"></button>
+    <button class="eraser" id="btnEraser">지우개</button>
+    <button id="btnClear">전체 지우기</button>
+    <div class="spacer"></div>
+    <button id="btnCancel" style="width:8rem">취소</button>
+    <button class="primary" id="btnWriteSave" style="width:12rem">저장하기</button>
+  </footer>
+</section>
+
+<!-- ================= 인식 결과 확인 ================= -->
+<section id="confirm" class="screen">
+  <header class="top"><div class="brand"><img class="admin-logo" src="icon-192.png" alt="관리자" draggable="false">전진 역사관</div><div class="sub">인식 결과 확인</div><button class="home" data-go="home">홈으로</button></header>
+  <div class="band" style="height:1.6rem"></div>
+  <main>
+    <div class="card confirm-card">
+      <h3>인식된 내용을 확인해 주세요</h3>
+      <div class="hint">틀린 글자가 있는 항목의 ‘수정’을 눌러 주세요.</div>
+      <div class="warn" id="recWarn">인터넷 연결이 없어 글자를 인식하지 못했습니다. ‘수정’을 눌러 입력하거나, 손글씨만 그대로 저장할 수 있습니다.</div>
+      <div class="crow"><span class="k">소속</span><span class="v" id="cOrg"></span><button data-edit="org">수정</button></div>
+      <div class="crow"><span class="k">이름</span><span class="v" id="cName"></span><button data-edit="name">수정</button></div>
+      <div class="crow"><span class="k">남기신 말씀</span><span class="v" id="cMsg"></span><button data-edit="msg">수정</button></div>
+      <div class="note">확인한 글자는 목록에, 원본 손글씨는 상세 화면에 표시됩니다.</div>
+    </div>
+  </main>
+  <footer class="bar">
+    <button data-go="write" style="width:13rem">‹ 작성으로</button>
+    <div class="spacer"></div>
+    <button class="primary" id="btnFinalSave" style="width:17rem">저장하기</button>
+  </footer>
+</section>
+
+<!-- ================= 목록 ================= -->
+<section id="list" class="screen">
+  <header class="top"><div class="brand"><img class="admin-logo" src="icon-192.png" alt="관리자" draggable="false">전진 역사관</div><div class="sub">방명록 보기</div><button class="home" data-go="home">홈으로</button></header>
+  <div class="band"></div>
+  <main style="padding-top:2rem">
+    <div class="list-head">
+      <div><h3>방명록 목록</h3><div class="sm" id="listCount">최근 작성순</div></div>
+      <button class="primary" data-go="write">방명록 남기기</button>
+    </div>
+    <div id="listItems"></div>
+    <div class="pager"><button id="pgPrev">이전</button><span id="pgInfo">1 / 1</span><button id="pgNext">다음</button></div>
+  </main>
+</section>
+
+<!-- ================= 상세 ================= -->
+<section id="detail" class="screen">
+  <header class="top"><div class="brand"><img class="admin-logo" src="icon-192.png" alt="관리자" draggable="false">전진 역사관</div><div class="sub">방명록 상세 보기</div><button class="home" data-go="home">홈으로</button></header>
+  <div class="band"></div>
+  <main>
+    <div class="card detail-card">
+      <h3>남기신 말씀</h3>
+      <div class="fields">
+        <div class="field f1"><span class="lbl">소속</span><span class="val" id="dOrg"></span></div>
+        <div class="field f2"><span class="lbl">이름</span><span class="val" id="dName"></span></div>
+        <div class="field f3"><span class="lbl">작성일</span><span class="val" id="dDate"></span></div>
+      </div>
+      <div class="orig-lbl">원본 손글씨</div>
+      <div class="orig lined" id="dImgWrap"><img id="dImg" alt="손글씨 방명록"></div>
+      <div class="rec-text" id="dText"></div>
+    </div>
+  </main>
+  <footer class="bar">
+    <div class="spacer"></div>
+    <button class="primary" id="btnDetailBack" style="width:15rem">‹ 목록으로</button>
+  </footer>
+</section>
+
+<!-- ================= 글자 수정 모달 ================= -->
+<div class="overlay" id="editModal">
+  <div class="modal">
+    <h4 id="eTitle">이름 수정</h4>
+    <div class="hint">틀린 글자를 누른 다음 후보를 선택하거나 직접 다시 써 주세요.</div>
+    <div class="tiles" id="eTiles"></div>
+    <div class="mrow"><b>글자 후보</b><button id="eDelChar">이 글자 지우기</button></div>
+    <div class="cands" id="eCands"></div>
+    <div class="mrow"><b>선택한 글자 다시 쓰기</b><button id="eRewrite">다시 쓰기</button></div>
+    <div class="padwrap rewrite" id="padRe"><canvas></canvas><span class="ph">이곳에 한 글자를 써 주세요.</span></div>
+    <div class="mfoot">
+      <label class="result"><b>수정 결과</b><input id="eResult" autocomplete="off"></label>
+      <button class="c" id="eCancel">취소</button>
+      <button class="primary a" id="eApply">수정 적용</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="busy"><div class="spin"></div><div>글자를 인식하고 있어요…</div></div>
+<div class="overlay" id="thanks"><div class="modal"><img src="icon-192.png" alt=""><h4>소중한 말씀 감사합니다</h4><p>방명록이 저장되었습니다.</p></div></div>
+<div class="overlay" id="pin"><div class="modal">
+  <h4 id="pinTitle">관리자 비밀번호</h4>
+  <div class="hint" id="pinHint"></div>
+  <div class="dots" id="pinDots"></div>
+  <div class="keys" id="pinKeys"></div>
+  <div class="pin-foot"><button id="pinCancel">취소</button><button class="primary" id="pinOk">확인</button></div>
+</div></div>
+<div class="overlay" id="dialog"><div class="modal"><p id="dlgMsg"></p><div class="btns"><button id="dlgNo">아니요</button><button class="primary" id="dlgYes">예</button></div></div></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+/* ===================== 저장소 (IndexedDB) ===================== */
+const DB = {
+  db:null,
+  open(){ return this.db ? Promise.resolve(this.db) : new Promise((res,rej)=>{
+    const r = indexedDB.open('jeonjin-guestbook',1);
+    r.onupgradeneeded = () => r.result.createObjectStore('entries',{keyPath:'id'});
+    r.onsuccess = () => { this.db = r.result; res(this.db); };
+    r.onerror = () => rej(r.error);
+  });},
+  async tx(mode, fn){ const db = await this.open(); return new Promise((res,rej)=>{
+    const t = db.transaction('entries',mode); const st = t.objectStore('entries');
+    const out = fn(st); t.oncomplete = () => res(out && out.result !== undefined ? out.result : out); t.onerror = () => rej(t.error);
+  });},
+  put(e){ return this.tx('readwrite', s => s.put(e)); },
+  del(id){ return this.tx('readwrite', s => s.delete(id)); },
+  get(id){ return this.tx('readonly', s => s.get(id)); },
+  all(){ return this.tx('readonly', s => s.getAll()); }
+};
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+
+/* ===================== 손글씨 패드 ===================== */
+class Pad {
+  constructor(wrap, {width=3, onChange, onIdle, idleMs=0}={}){
+    this.wrap = wrap; this.cv = wrap.querySelector('canvas'); this.ctx = this.cv.getContext('2d');
+    this.strokes = []; this.cur = null; this.width = width; this.color = '#1b2436';
+    this.mode = 'pen'; this.penSeen = false; this.onChange = onChange; this.onIdle = onIdle; this.idleMs = idleMs;
+    new ResizeObserver(() => this.resize()).observe(wrap);
+    const cv = this.cv;
+    cv.addEventListener('pointerdown', e => this.down(e));
+    cv.addEventListener('pointermove', e => this.move(e));
+    ['pointerup','pointercancel','pointerleave'].forEach(t => cv.addEventListener(t, e => this.up(e)));
+  }
+  resize(){
+    const r = this.wrap.getBoundingClientRect(); if (!r.width) return;
+    const d = window.devicePixelRatio || 1;
+    this.w = r.width; this.h = r.height;
+    this.cv.width = Math.round(r.width*d); this.cv.height = Math.round(r.height*d);
+    this.ctx.setTransform(d,0,0,d,0,0); this.redraw();
+  }
+  pt(e){ const r = this.cv.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top, Date.now()]; }
+  down(e){
+    if (e.pointerType === 'pen') this.penSeen = true;
+    else if (this.penSeen && e.pointerType === 'touch') return;      // S펜 사용 중 손바닥 터치 무시
+    e.preventDefault(); this.cv.setPointerCapture(e.pointerId); clearTimeout(this.idleT);
+    const p = this.pt(e);
+    if (this.mode === 'erase'){ this.erasing = true; this.eraseAt(p); return; }
+    this.cur = {color:this.color, width:this.width, pts:[p]}; this.strokes.push(this.cur);
+    this.drawDot(this.cur); this.changed();
+  }
+  move(e){
+    if (this.erasing){ this.eraseAt(this.pt(e)); return; }
+    if (!this.cur) return;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of evs){
+      const p = this.pt(ev), q = this.cur.pts[this.cur.pts.length-1];
+      if (Math.hypot(p[0]-q[0], p[1]-q[1]) < 1) continue;
+      this.cur.pts.push(p); this.seg(this.cur, q, p);
+    }
+  }
+  up(){
+    if (this.erasing){ this.erasing = false; return; }
+    if (!this.cur) return; this.cur = null;
+    if (this.onIdle && this.idleMs) this.idleT = setTimeout(() => this.onIdle(this), this.idleMs);
+  }
+  eraseAt([x,y]){
+    const R = 14, n = this.strokes.length;
+    this.strokes = this.strokes.filter(s => !s.pts.some(p => Math.hypot(p[0]-x, p[1]-y) < R));
+    if (this.strokes.length !== n){ this.redraw(); this.changed(); }
+  }
+  style(s){ const c = this.ctx; c.strokeStyle = c.fillStyle = s.color; c.lineWidth = s.width; c.lineCap = c.lineJoin = 'round'; }
+  drawDot(s){ this.style(s); const [x,y] = s.pts[0]; this.ctx.beginPath(); this.ctx.arc(x,y,s.width/2,0,7); this.ctx.fill(); }
+  seg(s,a,b){ this.style(s); const c = this.ctx; c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(b[0],b[1]); c.stroke(); }
+  redraw(){
+    this.ctx.clearRect(0,0,this.w,this.h);
+    for (const s of this.strokes){ this.drawDot(s); for (let i=1;i<s.pts.length;i++) this.seg(s,s.pts[i-1],s.pts[i]); }
+    this.wrap.classList.toggle('has', this.strokes.length>0);
+  }
+  changed(){ this.wrap.classList.toggle('has', this.strokes.length>0); this.onChange && this.onChange(this); }
+  clear(){ this.strokes = []; this.cur = null; clearTimeout(this.idleT); this.redraw(); this.changed(); }
+  isEmpty(){ return this.strokes.length === 0; }
+  toImage(){ return this.isEmpty() ? '' : this.cv.toDataURL('image/png'); }
+}
+
+/* ===================== 글자 인식 (Google 필기 인식) ===================== */
+async function recognize(strokes, w, h, max=10){
+  if (!strokes.length) return [];
+  const ink = strokes.map(s => { const t0 = s.pts[0][2];
+    return [s.pts.map(p=>Math.round(p[0])), s.pts.map(p=>Math.round(p[1])), s.pts.map(p=>p[2]-t0)]; });
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch('https://inputtools.google.com/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8', {
+      method:'POST', signal:ctl.signal, headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({options:'enable_pre_space', requests:[{writing_guide:{writing_area_width:Math.round(w), writing_area_height:Math.round(h)},
+        ink, language:'ko', max_num_results:max, max_completions:0}]})
+    });
+    const j = await r.json();
+    if (j[0] !== 'SUCCESS') throw new Error('recognition failed');
+    return (j[1][0][1] || []).map(s => s.trim()).filter(Boolean);
+  } finally { clearTimeout(tm); }
+}
+
+// 획들을 (dx,dy)만큼 옮긴 복사본 — 줄/단어를 따로 인식할 때 좌표를 0 기준으로 맞춤
+const shift = (strokes, dx, dy) => strokes.map(s => ({...s, pts: s.pts.map(p => [p[0]-dx, p[1]-dy, p[2]])}));
+const xr = s => { const xs = s.pts.map(p=>p[0]); return [Math.min(...xs), Math.max(...xs)]; };
+
+// 한 줄의 획을 가로 간격(띄어쓰기) 기준으로 단어 단위로 나눔. 폭이 좁은 조각(숫자 1, 마침표 등)은 옆 단어에 붙여 문맥을 살림
+function splitWords(strokes, lineH){
+  const gap = lineH * 0.28;
+  const items = strokes.map((s,i) => ({s, i, r: xr(s)})).sort((a,b) => a.r[0]-b.r[0]);
+  const words = [];
+  for (const it of items){
+    const w = words[words.length-1];
+    if (w && it.r[0] - w.r[1] < gap){ w.list.push(it); w.r[1] = Math.max(w.r[1], it.r[1]); }
+    else words.push({list:[it], r:[it.r[0], it.r[1]]});
+  }
+  for (let k = 0; k < words.length && words.length > 1; ){
+    const w = words[k];
+    if (w.r[1]-w.r[0] < lineH*0.35){
+      const j = k+1 < words.length ? k+1 : k-1, o = words[j];
+      o.list.push(...w.list); o.r = [Math.min(o.r[0],w.r[0]), Math.max(o.r[1],w.r[1])];
+      words.splice(k,1);
+    } else k++;
+  }
+  return words.map(w => ({ strokes: w.list.sort((a,b)=>a.i-b.i).map(x=>x.s), x0: w.r[0], x1: w.r[1] }));
+}
+
+// 여러 줄 말씀: 줄(밴드) → 단어별로 나누어 인식 후 합침
+async function recognizeLines(pad, lines=3){
+  const bandH = pad.h / lines, groups = Array.from({length:lines}, () => []);
+  for (const s of pad.strokes){
+    const ys = s.pts.map(p=>p[1]); const cy = (Math.min(...ys)+Math.max(...ys))/2;
+    groups[Math.max(0, Math.min(lines-1, Math.floor(cy/bandH)))].push(s);
+  }
+  const segs = [];
+  groups.forEach((g, li) => { if (g.length) splitWords(g, bandH).forEach(w => segs.push({...w, y0: li*bandH})); });
+  const res = await Promise.all(segs.map(w => {
+    const pad8 = 8, ww = w.x1 - w.x0 + pad8*2;
+    return recognize(shift(w.strokes, w.x0 - pad8, w.y0), ww, bandH);
+  }));
+  const tops = res.map(r => r[0] || '');
+  const cands = [tops.join(' ')];
+  res.forEach((r,i) => r.slice(1).forEach(alt => { const t = tops.slice(); t[i] = alt; cands.push(t.join(' ')); }));
+  return cands;
+}
+
+/* ===================== 화면 전환 ===================== */
+let current = 'home';
+function show(id){
+  if (current === 'write' && id === 'home' && hasInk()) {
+    return ask('작성 중인 방명록이 있습니다.\n작성을 취소하고 홈으로 갈까요?').then(ok => { if (ok){ resetWrite(); show('home'); } });
+  }
+  if (id === 'home'){ resetWrite(); admin = false; selected.clear(); }
+  if (id === 'admin' && !admin) id = 'home';      // 비밀번호 없이 관리자 화면 진입 차단
+  if (id === 'admin') renderAdmin();
+  $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+  current = id;
+  if (id === 'list') renderList();
+  if (id === 'write') pads.forEach(p => p.resize());
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go); });
+
+function ask(msg, yes='예', no='아니요'){
+  return new Promise(res => {
+    $('#dlgMsg').textContent = msg; $('#dlgYes').textContent = yes; $('#dlgNo').textContent = no;
+    $('#dialog').classList.add('on');
+    const done = v => { $('#dialog').classList.remove('on'); $('#dlgYes').onclick = $('#dlgNo').onclick = null; res(v); };
+    $('#dlgYes').onclick = () => done(true); $('#dlgNo').onclick = () => done(false);
+  });
+}
+
+/* ===================== 작성 화면 ===================== */
+const padOrg = new Pad($('#padOrg'), {width:2.6});
+const padName = new Pad($('#padName'), {width:2.6});
+const padMsg = new Pad($('#padMsg'), {width:3.6});
+const pads = [padOrg, padName, padMsg];
+const hasInk = () => pads.some(p => !p.isEmpty());
+function resetWrite(){ pads.forEach(p => p.clear()); draft = null; }
+
+function setTool(mode){
+  pads.forEach(p => p.mode = mode);
+  $('#btnPen').classList.toggle('on', mode === 'pen'); $('#btnEraser').classList.toggle('on', mode === 'erase');
+}
+$('#btnPen').onclick = () => setTool('pen');
+$('#btnEraser').onclick = () => setTool('erase');
+$$('.swatch').forEach(b => b.onclick = () => {
+  $$('.swatch').forEach(x => x.classList.toggle('on', x === b));
+  pads.forEach(p => p.color = b.dataset.color); setTool('pen');
+});
+$('#btnClear').onclick = async () => { if (hasInk() && await ask('작성한 내용을 모두 지울까요?')) pads.forEach(p => p.clear()); };
+$('#btnCancel').onclick = () => show('home');
+
+let draft = null;
+// 손글씨 획을 저장용으로 변환 (나중에 인터넷이 연결되면 다시 인식할 때 사용)
+const inkOf = pad => ({ w:Math.round(pad.w), h:Math.round(pad.h),
+  strokes: pad.strokes.map(s => s.pts.map(p => [Math.round(p[0]), Math.round(p[1]), p[2]-s.pts[0][2]])) });
+let saving = false;   // 저장 버튼을 빠르게 두 번 눌러 중복 저장되는 것 방지
+$('#btnWriteSave').onclick = async () => {
+  if (saving) return;
+  if (padMsg.isEmpty()){ await ask('남기실 말씀을 적어 주세요.', '확인', '닫기'); return; }
+  draft = { org:{text:'',cands:[]}, name:{text:'',cands:[]}, msg:{text:'',cands:[]},
+            img:padMsg.toImage(), orgImg:padOrg.toImage(), nameImg:padName.toImage(), failed:false,
+            ink:inkOf(padMsg), inkOrg:inkOf(padOrg), inkName:inkOf(padName) };
+  // 인터넷이 없으면 인식 단계 없이 손글씨로 바로 저장 → 나중에 연결되면 자동 인식
+  if (!navigator.onLine){ saveDraft(true); return; }
+  $('#busy').classList.add('on');
+  try {
+    const [o, n, m] = await Promise.all([
+      recognize(padOrg.strokes, padOrg.w, padOrg.h), recognize(padName.strokes, padName.w, padName.h), recognizeLines(padMsg)]);
+    draft.org = {text:o[0]||'', cands:o}; draft.name = {text:n[0]||'', cands:n}; draft.msg = {text:m[0]||'', cands:m};
+  } catch(err){ console.warn(err); draft.failed = true; }
+  $('#busy').classList.remove('on');
+  // 와이파이는 잡혔지만 실제 인터넷이 안 되는 경우도 손글씨로 바로 저장
+  if (draft.failed){ saveDraft(true); return; }
+  renderConfirm(); show('confirm');
+};
+
+/* ===================== 인식 결과 확인 ===================== */
+const LABEL = {org:'소속', name:'이름', msg:'남기신 말씀'};
+function renderConfirm(){
+  $('#recWarn').classList.toggle('on', draft.failed);
+  for (const [k,id] of [['org','#cOrg'],['name','#cName'],['msg','#cMsg']]){
+    const el = $(id), t = draft[k].text;
+    el.textContent = t || (k==='msg' ? '(인식된 글자 없음 — 손글씨로 저장됩니다)' : '(비어 있음)');
+    el.classList.toggle('empty', !t);
+  }
+}
+$$('[data-edit]').forEach(b => b.onclick = () => openEdit(b.dataset.edit));
+
+$('#btnFinalSave').onclick = () => saveDraft(false);
+
+async function saveDraft(pending){
+  if (saving || !draft) return; saving = true;
+  try {
+  const now = new Date();
+  const e = { id: now.getTime() + '-' + Math.random().toString(36).slice(2,7), created: now.toISOString(),
+    org: draft.org.text.trim(), name: draft.name.text.trim(), text: draft.msg.text.trim(),
+    img: draft.img, orgImg: draft.orgImg, nameImg: draft.nameImg, ink: draft.ink,
+    inkOrg: draft.inkOrg, inkName: draft.inkName, pending: !!pending };
+  await DB.put(e);
+  resetWrite(); page = 0;
+  $('#thanks').classList.add('on');
+  setTimeout(() => { $('#thanks').classList.remove('on'); show('list'); saving = false; }, 2200);
+  } catch(err){
+    saving = false; console.warn(err);
+    await ask('방명록을 저장하지 못했습니다.\n잠시 후 다시 시도해 주세요.', '확인', '닫기');
+  }
+}
+
+/* ===================== 밀린 손글씨 자동 인식 ===================== */
+// 인터넷 없이 저장된 방명록(pending)을, 와이파이가 연결되면 뒤에서 차례로 글자 인식해 채움
+let syncing = false;
+const toStrokes = ink => (ink && ink.strokes || []).map(pts => ({pts}));
+async function recognizePending(){
+  if (syncing || !navigator.onLine) return;
+  syncing = true; let changed = false;
+  try {
+    const list = (await DB.all()).filter(e => e.pending).sort((a,b) => a.created.localeCompare(b.created));
+    for (const e of list){
+      try {
+        const [o, n, m] = await Promise.all([
+          e.inkOrg ? recognize(toStrokes(e.inkOrg), e.inkOrg.w, e.inkOrg.h) : [],
+          e.inkName ? recognize(toStrokes(e.inkName), e.inkName.w, e.inkName.h) : [],
+          e.ink ? recognizeLines({h:e.ink.h, strokes:toStrokes(e.ink)}) : []]);
+        const cur = await DB.get(e.id); if (!cur) continue;          // 그 사이 삭제된 경우
+        cur.org = cur.org || o[0] || ''; cur.name = cur.name || n[0] || ''; cur.text = cur.text || m[0] || '';
+        cur.pending = false; await DB.put(cur); changed = true;
+      } catch(err){ break; }                                        // 아직 인터넷이 안 되면 다음 기회에
+    }
+  } finally { syncing = false; }
+  if (changed){ if (current === 'list') renderList(); if (current === 'admin') renderAdmin(); }
+}
+window.addEventListener('online', () => setTimeout(recognizePending, 3000));
+setInterval(recognizePending, 5*60*1000);                           // 5분마다 재확인
+setTimeout(recognizePending, 5000);
+
+/* ===================== 글자 수정 모달 ===================== */
+let ed = null;   // {key, chars[], sel, cands[]}
+const padRe = new Pad($('#padRe'), {width:5, idleMs:700, onIdle: rewriteRecognize});
+
+function openEdit(key){
+  ed = { key, chars: Array.from(draft[key].text), sel: 0, cands: null };
+  if (!ed.chars.length) ed.sel = 0;
+  $('#eTitle').textContent = LABEL[key] + ' 수정';
+  padRe.clear(); $('#editModal').classList.add('on'); padRe.resize();
+  renderEdit();
+}
+function posCands(i){
+  // 인식 후보 문장 중 같은 길이의 것에서 i번째 글자를 모아 후보로 사용
+  const n = ed.chars.length, set = [];
+  const cur = ed.chars[i]; if (cur && cur !== ' ') set.push(cur);
+  for (const c of draft[ed.key].cands){ const a = Array.from(c); if (a.length === n && a[i] && a[i] !== ' ' && !set.includes(a[i])) set.push(a[i]); }
+  return set.slice(0,6);
+}
+function renderEdit(){
+  const tiles = $('#eTiles'); tiles.innerHTML = '';
+  ed.chars.forEach((ch,i) => {
+    const b = document.createElement('button');
+    b.className = 'tile' + (ch === ' ' ? ' space' : '') + (i === ed.sel ? ' on' : '');
+    b.textContent = ch === ' ' ? '띄움' : ch;
+    b.onclick = () => { ed.sel = i; ed.cands = null; padRe.clear(); renderEdit(); };
+    tiles.appendChild(b);
+  });
+  for (const [lbl, ins] of [['＋ 글자', null], ['＋ 띄움', ' ']]){
+    const add = document.createElement('button'); add.className = 'tile add' + (ed.sel === ed.chars.length && ins === null ? ' on' : '');
+    add.textContent = lbl; add.style.fontSize = '1rem';
+    add.onclick = () => { if (ins){ ed.chars.push(' '); ed.sel = ed.chars.length; } else ed.sel = ed.chars.length; ed.cands = null; padRe.clear(); renderEdit(); };
+    tiles.appendChild(add);
+  }
+  const box = $('#eCands'); box.innerHTML = '';
+  const list = ed.cands || (ed.sel < ed.chars.length ? posCands(ed.sel) : []);
+  if (!list.length) box.innerHTML = '<span class="none">아래 칸에 글자를 쓰면 후보가 나타납니다.</span>';
+  list.forEach(c => {
+    const b = document.createElement('button'); b.className = 'cand' + (c === ed.chars[ed.sel] ? ' on' : ''); b.textContent = c;
+    b.onclick = () => { setChar(c); };
+    box.appendChild(b);
+  });
+  $('#eDelChar').disabled = ed.sel >= ed.chars.length;
+  $('#eResult').value = ed.chars.join('');
+}
+function setChar(c){
+  if (ed.sel >= ed.chars.length) ed.chars.push(c); else ed.chars[ed.sel] = c;
+  renderEdit();
+}
+async function rewriteRecognize(pad){
+  try {
+    const r = await recognize(pad.strokes, pad.w, pad.h, 10);
+    const set = []; r.forEach(s => { const c = Array.from(s.replace(/\s/g,''))[0]; if (c && !set.includes(c)) set.push(c); });
+    if (!set.length) return;
+    ed.cands = set.slice(0,6); setChar(set[0]);
+  } catch(e){
+    $('#eCands').innerHTML = '<span class="none">인터넷 연결이 없어 인식할 수 없습니다. ‘수정 결과’ 칸을 눌러 키보드로 입력해 주세요.</span>';
+  }
+}
+$('#eRewrite').onclick = () => padRe.clear();
+$('#eDelChar').onclick = () => { if (ed.sel < ed.chars.length){ ed.chars.splice(ed.sel,1); ed.sel = Math.min(ed.sel, Math.max(0, ed.chars.length-1)); ed.cands = null; renderEdit(); } };
+$('#eResult').addEventListener('input', e => { ed.chars = Array.from(e.target.value); ed.sel = Math.min(ed.sel, ed.chars.length); ed.cands = null;
+  const v = e.target.value; renderEdit(); e.target.value = v; });
+$('#eCancel').onclick = () => { $('#editModal').classList.remove('on'); ed = null; };
+$('#eApply').onclick = () => { draft[ed.key].text = ed.chars.join('').replace(/\s+/g,' ').trim(); $('#editModal').classList.remove('on'); ed = null; renderConfirm(); };
+
+/* ===================== 목록 ===================== */
+let page = 0, entries = [];
+const fmtDate = iso => { const d = new Date(iso); return `${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.`; };
+const perPage = () => Math.max(3, Math.floor(($('#listItems').clientHeight || 400) / (parseFloat(getComputedStyle(document.documentElement).fontSize)*7.6)));
+async function renderList(){
+  entries = (await DB.all()).sort((a,b) => b.created.localeCompare(a.created));
+  const box = $('#listItems'); box.innerHTML = '';
+  const pp = perPage(), pages = Math.max(1, Math.ceil(entries.length/pp));
+  page = Math.min(page, pages-1);
+  $('#listCount').textContent = `최근 작성순 · 총 ${entries.length}건`;
+  if (!entries.length) box.innerHTML = '<div class="empty-box">아직 남겨진 방명록이 없습니다. 첫 방명록을 남겨 주세요.</div>';
+  entries.slice(page*pp, page*pp+pp).forEach(e => {
+    const div = document.createElement('div'); div.className = 'item';
+    const who = [e.org, e.name].filter(Boolean).join(' · ');
+    div.innerHTML = `<div class="body"><div class="d">${fmtDate(e.created)}${who ? `<span class="who">${esc(who)}</span>` : ''}</div>
+      <div class="t">${esc(clip(e.text) || '(손글씨 방명록)')}</div></div><button>열기 ›</button>`;
+    div.onclick = () => openDetail(e.id);
+    box.appendChild(div);
+  });
+  $('#pgInfo').textContent = `${page+1} / ${pages}`;
+  $('#pgPrev').disabled = page === 0; $('#pgNext').disabled = page >= pages-1;
+}
+$('#pgPrev').onclick = () => { page--; renderList(); };
+$('#pgNext').onclick = () => { page++; renderList(); };
+// 목록에서 긴 말씀은 일정 글자 수 이후 "..."으로 줄임 (전체 내용은 상세 화면에서 확인)
+const LIST_MAX = 25;
+const clip = s => { const a = Array.from(s || ''); return a.length > LIST_MAX ? a.slice(0, LIST_MAX).join('').trimEnd() + '...' : a.join(''); };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ===================== 상세 ===================== */
+let detailId = null;
+async function openDetail(id){
+  const e = await DB.get(id); if (!e) return; detailId = id;
+  $('#dOrg').textContent = e.org || '-'; $('#dName').textContent = e.name || '-'; $('#dDate').textContent = fmtDate(e.created);
+  $('#dImg').src = e.img || ''; $('#dText').textContent = e.text ? `“${e.text}”` : '';
+  detailFrom = current === 'admin' ? 'admin' : 'list';
+  show('detail');
+}
+let detailFrom = 'list';
+$('#btnDetailBack').onclick = () => show(detailFrom);
+
+/* ===================== 관리자 비밀번호 ===================== */
+// 비밀번호는 해시로만 이 기기에 저장. 저장된 값이 없으면 초기 비밀번호 0000
+const PW_KEY = 'gb-admin-pw', LOCK_KEY = 'gb-admin-lock', DEFAULT_PW = '0000';
+const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+                set(k,v){ try { localStorage.setItem(k,v); return true; } catch(e){ return false; } } };
+function pwHash(s){ // cyrb53
+  let h1 = 0xdeadbeef ^ 41, h2 = 0x41c6ce57 ^ 41; s = 'jeonjin-gb:' + s;
+  for (let i = 0; i < s.length; i++){ const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1>>>16), 2246822507) ^ Math.imul(h2 ^ (h2>>>13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1>>>0)).toString(36);
+}
+const pwCheck = p => (store.get(PW_KEY) || pwHash(DEFAULT_PW)) === pwHash(p);
+const isDefaultPw = () => !store.get(PW_KEY);
+
+// 숫자 키패드: 입력한 문자열(취소 시 null)을 돌려줌
+const PIN_MIN = 4, PIN_MAX = 8;
+function pinInput(title, hint='', err=false){
+  return new Promise(res => {
+    let v = '';
+    $('#pinTitle').textContent = title;
+    const h = $('#pinHint'); h.textContent = hint; h.classList.toggle('err', err);
+    const draw = () => { $('#pinDots').innerHTML = Array.from({length: Math.max(PIN_MIN, v.length)}, (_,i) => `<i class="${i < v.length ? 'f' : ''}"></i>`).join(''); $('#pinOk').disabled = v.length < PIN_MIN; };
+    const keys = $('#pinKeys'); keys.innerHTML = '';
+    ['1','2','3','4','5','6','7','8','9','지움','0','←'].forEach(k => {
+      const b = document.createElement('button'); b.textContent = k; if (isNaN(k)) b.className = 'fn';
+      b.onclick = () => { if (k === '지움') v = ''; else if (k === '←') v = v.slice(0,-1); else if (v.length < PIN_MAX) v += k; draw(); };
+      keys.appendChild(b);
+    });
+    const done = r => { $('#pin').classList.remove('on'); $('#pinOk').onclick = $('#pinCancel').onclick = null; res(r); };
+    $('#pinOk').onclick = () => v.length >= PIN_MIN && done(v);
+    $('#pinCancel').onclick = () => done(null);
+    draw(); $('#pin').classList.add('on');
+  });
+}
+
+// 로그인: 5회 틀리면 1분간 잠금
+async function adminLogin(){
+  let hint = '숫자 4~8자리를 입력해 주세요.', err = false;
+  for (;;){
+    const until = +store.get(LOCK_KEY) || 0;
+    if (until > Date.now()){ await ask(`비밀번호를 여러 번 틀려 잠겼습니다.\n${Math.ceil((until-Date.now())/1000)}초 후 다시 시도해 주세요.`, '확인', '닫기'); return; }
+    const p = await pinInput('관리자 비밀번호', hint, err);
+    if (p === null) return;
+    if (pwCheck(p)){ adminFails = 0; resetWrite(); admin = true; show('admin');
+      if (isDefaultPw() && await ask('초기 비밀번호를 사용 중입니다.\n지금 비밀번호를 변경할까요?', '변경', '나중에')) changePw(true);
+      return; }
+    adminFails++;
+    if (adminFails >= 5){ adminFails = 0; store.set(LOCK_KEY, String(Date.now() + 60000)); continue; }
+    hint = `비밀번호가 맞지 않습니다. (${adminFails}/5)`; err = true;
+  }
+}
+async function changePw(skipCurrent=false){
+  if (!skipCurrent){
+    const cur = await pinInput('비밀번호 변경', '현재 비밀번호를 입력해 주세요.'); if (cur === null) return;
+    if (!pwCheck(cur)){ await ask('현재 비밀번호가 맞지 않습니다.', '확인', '닫기'); return; }
+  }
+  const n1 = await pinInput('새 비밀번호', '새 비밀번호(숫자 4~8자리)를 입력해 주세요.'); if (n1 === null) return;
+  const n2 = await pinInput('새 비밀번호 확인', '한 번 더 입력해 주세요.'); if (n2 === null) return;
+  if (n1 !== n2){ await ask('두 번 입력한 비밀번호가 다릅니다.\n다시 시도해 주세요.', '확인', '닫기'); return; }
+  if (!store.set(PW_KEY, pwHash(n1))){ await ask('비밀번호를 저장하지 못했습니다.', '확인', '닫기'); return; }
+  await ask('비밀번호가 변경되었습니다.', '확인', '닫기');
+}
+
+/* ===================== 관리자 페이지 (왼쪽 위 부대 로고 누르기) ===================== */
+let admin = false, adminFails = 0, selected = new Set(), admEntries = [];
+$$('.admin-logo').forEach(img => {
+  img.addEventListener('contextmenu', e => e.preventDefault());
+  img.addEventListener('click', async () => {
+    if (current === 'admin') return;
+    if ((current === 'write' && hasInk()) || current === 'confirm'){
+      if (!await ask('작성 중인 방명록이 있습니다.\n관리자 화면으로 이동하면 작성 내용이 사라집니다. 계속할까요?', '계속', '취소')) return;
+    }
+    adminLogin();
+  });
+});
+
+async function renderAdmin(){
+  admEntries = (await DB.all()).sort((a,b) => b.created.localeCompare(a.created));
+  selected = new Set([...selected].filter(id => admEntries.some(e => e.id === id)));
+  const box = $('#admList');
+  $('#admCount').textContent = `총 ${admEntries.length}건`;
+  if (!admEntries.length){ box.innerHTML = '<div class="empty-box" style="height:100%">저장된 방명록이 없습니다.</div>'; updSel(); return; }
+  box.innerHTML = `<div class="adm-row hd"><input type="checkbox" id="admAll"><span class="c1">작성일</span><span class="c2">소속 · 이름</span><span class="c3" style="font-weight:800;font-size:1.05rem;color:var(--muted)">남기신 말씀</span><span style="width:5.5rem"></span></div>` +
+    admEntries.map(e => `<div class="adm-row${selected.has(e.id) ? ' sel' : ''}" data-id="${e.id}">
+      <input type="checkbox"${selected.has(e.id) ? ' checked' : ''}><span class="c1">${fmtDate(e.created)}</span>
+      <span class="c2">${esc([e.org, e.name].filter(Boolean).join(' · ') || '-')}</span>
+      <span class="c3">${esc(e.text || '(손글씨 방명록)')}</span><button data-view="${e.id}">보기</button></div>`).join('');
+  $('#admAll').onchange = ev => { selected = ev.target.checked ? new Set(admEntries.map(e => e.id)) : new Set(); renderAdmin(); };
+  box.querySelectorAll('.adm-row[data-id]').forEach(r => r.onclick = ev => {
+    if (ev.target.dataset.view){ openDetail(ev.target.dataset.view); return; }
+    const id = r.dataset.id; selected.has(id) ? selected.delete(id) : selected.add(id);
+    r.classList.toggle('sel'); r.querySelector('input').checked = selected.has(id); updSel();
+  });
+  updSel();
+}
+function updSel(){
+  const n = selected.size, b = $('#btnDelSel');
+  b.disabled = !n; b.textContent = n ? `선택 삭제 (${n})` : '선택 삭제';
+  $('#btnDelAll').disabled = !admEntries.length;
+  const all = $('#admAll'); if (all){ all.checked = n && n === admEntries.length; all.indeterminate = n > 0 && n < admEntries.length; }
+}
+$('#btnDelSel').onclick = async () => {
+  if (!await ask(`선택한 방명록 ${selected.size}건을 삭제할까요?\n삭제하면 되돌릴 수 없습니다.`, '삭제', '취소')) return;
+  for (const id of selected) await DB.del(id);
+  selected.clear(); renderAdmin();
+};
+$('#btnDelAll').onclick = async () => {
+  if (!await ask(`방명록 ${admEntries.length}건을 모두 삭제할까요?\n삭제하면 되돌릴 수 없습니다.\n(필요하면 먼저 ‘백업 내보내기’를 하세요)`, '다음', '취소')) return;
+  const p = await pinInput('전체 삭제 확인', '관리자 비밀번호를 다시 입력해 주세요.'); if (p === null) return;
+  if (!pwCheck(p)){ await ask('비밀번호가 맞지 않습니다.', '확인', '닫기'); return; }
+  for (const e of admEntries) await DB.del(e.id);
+  selected.clear(); renderAdmin(); await ask('모든 방명록을 삭제했습니다.', '확인', '닫기');
+};
+$('#btnChangePw').onclick = () => changePw();
+$('#btnAdmLock').onclick = () => { admin = false; selected.clear(); show('home'); };
+$('#btnExport').onclick = async () => {
+  const all = await DB.all();
+  const blob = new Blob([JSON.stringify({exported:new Date().toISOString(), count:all.length, entries:all})], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `전진역사관_방명록_백업_${new Date().toISOString().slice(0,10)}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+
+/* ===================== 무조작 시 홈 복귀 (3분) ===================== */
+let idleT;
+const IDLE_MS = 3*60*1000;
+function bump(){ clearTimeout(idleT); idleT = setTimeout(() => {
+  if (current !== 'home'){ $$('.overlay').forEach(o => o.classList.remove('on')); ed = null; resetWrite(); current = 'list'; show('home'); }
+}, IDLE_MS); }
+['pointerdown','keydown'].forEach(t => document.addEventListener(t, bump, true)); bump();
+
+/* ===================== 화면 꺼짐 방지 (상시 켜짐) ===================== */
+// 앱이 화면에 떠 있는 동안 화면이 꺼지지 않게 함. 다른 앱으로 갔다 오면 자동으로 다시 요청.
+let wakeLock = null;
+async function keepAwake(){
+  if (!('wakeLock' in navigator) || document.visibilityState !== 'visible' || wakeLock) return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+  } catch(e){ wakeLock = null; }
+}
+document.addEventListener('visibilitychange', keepAwake);
+// 일부 브라우저는 사용자 터치 후에만 허용하므로 터치 때마다 재확인
+document.addEventListener('pointerdown', keepAwake, true);
+keepAwake();
+
+/* ===================== 뒤로 버튼 잠금 (관리자만 앱 나가기) ===================== */
+// 탭의 뒤로(<) 버튼을 눌러도 앱이 닫히지 않고 앱 안에서만 이동. 관리자 화면의 '앱 나가기'로만 해제.
+let exitAllowed = false, trapped = false, exitT;
+function armBack(){ if (!trapped && !exitAllowed){ history.pushState({trap:1}, ''); trapped = true; } }
+window.addEventListener('popstate', () => {
+  trapped = false;
+  if (exitAllowed) return;                       // 관리자가 허용 → 다음 뒤로 버튼에서 앱이 닫힘
+  armBack();
+  if ($$('.overlay.on').length) return;          // 확인창·비밀번호창이 떠 있으면 그대로 둠
+  if (current === 'detail') show('list');
+  else if (current !== 'home' && current !== 'confirm') show('home');
+});
+history.replaceState({base:1}, ''); armBack();
+document.addEventListener('pointerdown', armBack, true);
+
+$('#btnExitApp').onclick = async () => {
+  if (!await ask('앱 나가기를 허용할까요?\n\n허용하면 30초 안에 탭의 뒤로(<) 버튼을 누르면 앱이 닫힙니다.\n(앱 고정을 켠 경우: 뒤로+최근 앱 버튼을 길게 눌러 고정 해제)', '허용', '취소')) return;
+  exitAllowed = true; admin = false; selected.clear(); show('home');
+  if (trapped) history.back();                   // 잠금용 기록을 미리 소비
+  clearTimeout(exitT);
+  exitT = setTimeout(() => { exitAllowed = false; armBack(); }, 30*1000);   // 나가지 않으면 30초 뒤 다시 잠금
+};
+
+window.addEventListener('resize', () => { if (current === 'list') renderList(); });
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
