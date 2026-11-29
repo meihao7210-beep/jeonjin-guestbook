@@ -52,10 +52,10 @@ footer.bar button{height:3.1rem;font-size:1.2rem;padding:0 1.8rem}
 #home .btn-write{width:25.5rem;height:4.6rem;font-size:1.8rem;border-radius:.9rem}
 #home .btn-list{width:25.5rem;height:3.5rem;font-size:1.3rem;margin-top:.8rem;border-radius:.9rem}
 /* ---------- admin ---------- */
-.adm-head{display:flex;align-items:center;gap:.7rem;margin-bottom:1.1rem;flex-wrap:wrap}
-.adm-head h3{margin:0 1rem 0 0;font-size:2.2rem;font-weight:900;color:var(--ink)}
-.adm-head .sm{color:var(--muted);font-size:1.1rem}
-.adm-head button{height:3rem;padding:0 1.4rem;font-size:1.1rem}
+.adm-head{display:flex;align-items:center;gap:.5rem;margin-bottom:1.1rem;flex-wrap:wrap}
+.adm-head h3{margin:0 .6rem 0 0;font-size:2rem;font-weight:900;color:var(--ink);white-space:nowrap}
+.adm-head .sm{color:var(--muted);font-size:1.05rem;white-space:nowrap}
+.adm-head button{height:3rem;padding:0 .95rem;font-size:1rem;white-space:nowrap}
 .adm-head .danger{color:#fff;background:var(--red);border-color:var(--red)}
 .adm-head .outline-danger{color:var(--red);border-color:#e9b8c1}
 .adm-list{flex:1;min-height:0;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:1rem}
@@ -129,6 +129,13 @@ footer.bar button{height:3.1rem;font-size:1.2rem;padding:0 1.8rem}
 .item .t{font-size:1.55rem;font-weight:800;color:var(--ink);margin-top:.3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .who{color:var(--muted);font-size:1.05rem;margin-left:.8rem;font-weight:500}
 .item .body{flex:1;min-width:0}
+/* 글자 인식 전 방명록: 손글씨를 잘라 제목처럼 표시 */
+img.hw{display:inline-block;vertical-align:middle;object-fit:contain;object-position:left center;max-width:100%}
+.item .t img.hw{height:2.1rem}
+.item .who img.hw{height:1.35rem;max-width:9rem;margin-left:.25rem}
+.adm-row img.hw{height:1.7rem}
+.adm-row .c2 img.hw{height:1.3rem;max-width:6.5rem}
+.detail-card .val img.hw{height:1.7rem}
 .item button{flex:none;width:7.3rem;height:2.7rem;font-size:1.15rem;margin-left:1rem}
 .empty-box{flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:1.3rem}
 .pager{display:flex;justify-content:center;align-items:center;gap:2.6rem;padding:1rem 0 .4rem}
@@ -211,7 +218,10 @@ footer.bar button{height:3.1rem;font-size:1.2rem;padding:0 1.8rem}
       <span class="sm" id="admCount"></span>
       <div class="spacer"></div>
       <button id="btnExitApp">앱 나가기</button>
+      <button id="btnExcel">엑셀 내보내기</button>
       <button id="btnExport">백업 내보내기</button>
+      <button id="btnImport">백업 불러오기</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
       <button id="btnChangePw">비밀번호 변경</button>
       <button class="outline-danger" id="btnDelAll">전체 삭제</button>
       <button class="danger" id="btnDelSel" disabled>선택 삭제</button>
@@ -325,7 +335,7 @@ footer.bar button{height:3.1rem;font-size:1.2rem;padding:0 1.8rem}
   </div>
 </div>
 
-<div class="overlay" id="busy"><div class="spin"></div><div>글자를 인식하고 있어요…</div></div>
+<div class="overlay" id="busy"><div class="spin"></div><div id="busyMsg">글자를 인식하고 있어요…</div></div>
 <div class="overlay" id="thanks"><div class="modal"><img src="icon-192.png" alt=""><h4>소중한 말씀 감사합니다</h4><p>방명록이 저장되었습니다.</p></div></div>
 <div class="overlay" id="pin"><div class="modal">
   <h4 id="pinTitle">관리자 비밀번호</h4>
@@ -694,11 +704,11 @@ async function renderList(){
   if (!entries.length) box.innerHTML = '<div class="empty-box">아직 남겨진 방명록이 없습니다. 첫 방명록을 남겨 주세요.</div>';
   entries.slice(page*pp, page*pp+pp).forEach(e => {
     const div = document.createElement('div'); div.className = 'item';
-    const who = [e.org, e.name].filter(Boolean).join(' · ');
-    div.innerHTML = `<div class="body"><div class="d">${fmtDate(e.created)}${who ? `<span class="who">${esc(who)}</span>` : ''}</div>
-      <div class="t">${esc(clip(e.text) || '(손글씨 방명록)')}</div></div><button>열기 ›</button>`;
+    const who = whoHTML(e);
+    div.innerHTML = `<div class="body"><div class="d">${fmtDate(e.created)}${who ? `<span class="who">${who}</span>` : ''}</div>
+      <div class="t">${e.text ? esc(clip(e.text)) : msgHTML(e)}</div></div><button>열기 ›</button>`;
     div.onclick = () => openDetail(e.id);
-    box.appendChild(div);
+    box.appendChild(div); fillHw(div, e);
   });
   $('#pgInfo').textContent = `${page+1} / ${pages}`;
   $('#pgPrev').disabled = page === 0; $('#pgNext').disabled = page >= pages-1;
@@ -710,11 +720,66 @@ const LIST_MAX = 25;
 const clip = s => { const a = Array.from(s || ''); return a.length > LIST_MAX ? a.slice(0, LIST_MAX).join('').trimEnd() + '...' : a.join(''); };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+/* ===================== 손글씨 잘라 보여주기 (인터넷 없이 글자 인식이 안 된 방명록용) ===================== */
+const hasInkData = ink => !!(ink && ink.strokes && ink.strokes.length && ink.w);
+const HW_SRC = { msg: e => [e.img, e.ink], org: e => [e.orgImg, e.inkOrg], name: e => [e.nameImg, e.inkName] };
+// 소속·이름: 글자가 있으면 글자, 없으면 손글씨 그림 자리
+function whoHTML(e){
+  const part = k => e[k] ? esc(e[k]) : (hasInkData(HW_SRC[k](e)[1]) ? `<img class="hw" data-hw="${k}" alt="">` : '');
+  return [part('org'), part('name')].filter(Boolean).join(' · ');
+}
+const msgHTML = e => hasInkData(e.ink) ? `<img class="hw" data-hw="msg" alt="손글씨 방명록">` : '(손글씨 방명록)';
+function fillHw(root, e){
+  root.querySelectorAll('img[data-hw]').forEach(img => {
+    const k = img.dataset.hw, [src, ink] = HW_SRC[k](e);
+    cropInk(e.id + ':' + k + (k === 'msg' ? ':1' : ''), src, ink, k === 'msg').then(r => { if (r) img.src = r.url; else img.replaceWith('(손글씨)'); });
+  });
+}
+// 획 좌표로 손글씨가 있는 영역을 찾음 (firstLine: 말씀의 첫 줄만)
+function inkBox(ink, firstLine){
+  if (!hasInkData(ink)) return null;
+  let strokes = ink.strokes;
+  if (firstLine){
+    const bandH = ink.h / 3, band = s => { const ys = s.map(p => p[1]); return Math.floor((Math.min(...ys) + Math.max(...ys)) / 2 / bandH); };
+    const first = Math.min(...strokes.map(band)); strokes = strokes.filter(s => band(s) === first);
+  }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const s of strokes) for (const [x,y] of s){ x0 = Math.min(x0,x); y0 = Math.min(y0,y); x1 = Math.max(x1,x); y1 = Math.max(y1,y); }
+  const m = 6;
+  return { x0: Math.max(0, x0-m), y0: Math.max(0, y0-m), x1: Math.min(ink.w, x1+m), y1: Math.min(ink.h, y1+m) };
+}
+// 손글씨 영역만 잘라 작은 그림으로 만듦 → {url, w, h}. 한 번 만든 것은 기억해 둠
+const cropCache = new Map();
+function cropInk(key, src, ink, firstLine, maxH = 120){
+  if (cropCache.has(key)) return cropCache.get(key);
+  const p = new Promise(res => {
+    const b = inkBox(ink, firstLine); if (!src || !b) return res(null);
+    const im = new Image();
+    im.onload = () => {
+      const sc = im.naturalWidth / ink.w, w = (b.x1-b.x0)*sc, h = (b.y1-b.y0)*sc;
+      if (w < 1 || h < 1) return res(null);
+      const k = Math.min(1, maxH / h), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w*k)); c.height = Math.max(1, Math.round(h*k));
+      c.getContext('2d').drawImage(im, b.x0*sc, b.y0*sc, w, h, 0, 0, c.width, c.height);
+      res({ url: c.toDataURL('image/png'), w: c.width, h: c.height });
+    };
+    im.onerror = () => res(null); im.src = src;
+  });
+  cropCache.set(key, p); return p;
+}
+
 /* ===================== 상세 ===================== */
 let detailId = null;
 async function openDetail(id){
   const e = await DB.get(id); if (!e) return; detailId = id;
-  $('#dOrg').textContent = e.org || '-'; $('#dName').textContent = e.name || '-'; $('#dDate').textContent = fmtDate(e.created);
+  // 소속·이름: 글자가 없으면 손글씨 그림으로
+  for (const [k, id] of [['org','#dOrg'], ['name','#dName']]){
+    const el = $(id);
+    if (e[k]) el.textContent = e[k];
+    else if (hasInkData(HW_SRC[k](e)[1])){ el.innerHTML = `<img class="hw" data-hw="${k}" alt="">`; fillHw(el, e); }
+    else el.textContent = '-';
+  }
+  $('#dDate').textContent = fmtDate(e.created);
   $('#dImg').src = e.img || ''; $('#dText').textContent = e.text ? `“${e.text}”` : '';
   detailFrom = current === 'admin' ? 'admin' : 'list';
   show('detail');
@@ -808,8 +873,9 @@ async function renderAdmin(){
   box.innerHTML = `<div class="adm-row hd"><input type="checkbox" id="admAll"><span class="c1">작성일</span><span class="c2">소속 · 이름</span><span class="c3" style="font-weight:800;font-size:1.05rem;color:var(--muted)">남기신 말씀</span><span style="width:5.5rem"></span></div>` +
     admEntries.map(e => `<div class="adm-row${selected.has(e.id) ? ' sel' : ''}" data-id="${e.id}">
       <input type="checkbox"${selected.has(e.id) ? ' checked' : ''}><span class="c1">${fmtDate(e.created)}</span>
-      <span class="c2">${esc([e.org, e.name].filter(Boolean).join(' · ') || '-')}</span>
-      <span class="c3">${esc(e.text || '(손글씨 방명록)')}</span><button data-view="${e.id}">보기</button></div>`).join('');
+      <span class="c2">${whoHTML(e) || '-'}</span>
+      <span class="c3">${e.text ? esc(e.text) : msgHTML(e)}</span><button data-view="${e.id}">보기</button></div>`).join('');
+  box.querySelectorAll('.adm-row[data-id]').forEach(r => { const e = admEntries.find(x => x.id === r.dataset.id); if (e) fillHw(r, e); });
   $('#admAll').onchange = ev => { selected = ev.target.checked ? new Set(admEntries.map(e => e.id)) : new Set(); renderAdmin(); };
   box.querySelectorAll('.adm-row[data-id]').forEach(r => r.onclick = ev => {
     if (ev.target.dataset.view){ openDetail(ev.target.dataset.view); return; }
@@ -838,12 +904,99 @@ $('#btnDelAll').onclick = async () => {
 };
 $('#btnChangePw').onclick = () => changePw();
 $('#btnAdmLock').onclick = () => { admin = false; selected.clear(); show('home'); };
+// 파일 이름: 영문 + 날짜 (예: Jeonjin_20261129.json). 한글 이름은 일부 브라우저에서 무시되어 영문으로 고정
+const p2 = n => String(n).padStart(2, '0');
+const ymd = (d = new Date()) => `${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}`;
+const fmtDT = iso => { const d = new Date(iso); return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+function saveBlob(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+function loadScript(src){
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+}
+
+/* ===================== 엑셀로 내보내기 (손글씨 그림 포함, 인터넷 없이 동작) ===================== */
+$('#btnExcel').onclick = async () => {
+  const all = (await DB.all()).sort((a,b) => a.created.localeCompare(b.created));
+  if (!all.length){ await ask('내보낼 방명록이 없습니다.', '확인', '닫기'); return; }
+  const msgEl = $('#busyMsg'), oldMsg = msgEl.textContent;
+  msgEl.textContent = '엑셀 파일을 만들고 있어요…'; $('#busy').classList.add('on');
+  try {
+    if (!window.ExcelJS) await loadScript('lib/exceljs.min.js');
+    const wb = new ExcelJS.Workbook(); wb.creator = '전진 역사관 전자 방명록';
+    const ws = wb.addWorksheet('방명록', { views:[{ state:'frozen', ySplit:1 }] });
+    ws.columns = [
+      {header:'번호', width:6}, {header:'작성일시', width:17}, {header:'소속', width:16}, {header:'이름', width:12},
+      {header:'남기신 말씀', width:36}, {header:'소속(손글씨)', width:22}, {header:'이름(손글씨)', width:16}, {header:'남기신 말씀(손글씨)', width:72}];
+    const hd = ws.getRow(1); hd.height = 24;
+    hd.eachCell(c => { c.font = {bold:true, color:{argb:'FFFFFFFF'}}; c.alignment = {vertical:'middle', horizontal:'center'};
+      c.fill = {type:'pattern', pattern:'solid', fgColor:{argb:'FF1A3157'}}; });
+    const border = {style:'thin', color:{argb:'FFD9DEE7'}};
+    // 그림을 칸 안에 비율을 지켜 넣음 (칸 크기: 폭 maxW, 높이 maxH 픽셀)
+    const putImg = (r, col, row, maxW, maxH) => {
+      if (!r) return;
+      const s = Math.min(maxW / r.w, maxH / r.h);
+      const id = wb.addImage({ base64: r.url.slice(r.url.indexOf(',') + 1), extension:'png' });
+      ws.addImage(id, { tl:{ col: col + 0.05, row: row + 0.08 }, ext:{ width: Math.round(r.w*s), height: Math.round(r.h*s) }, editAs:'oneCell' });
+    };
+    for (let i = 0; i < all.length; i++){
+      const e = all[i];
+      const row = ws.addRow([i+1, fmtDT(e.created), e.org || '', e.name || '', e.text || (e.pending ? '(글자 인식 전)' : '')]);
+      row.height = 72;   // 약 96픽셀
+      for (let c = 1; c <= 8; c++){ const cell = row.getCell(c); cell.alignment = {vertical:'middle', wrapText:true}; cell.border = {top:border, left:border, bottom:border, right:border}; }
+      row.getCell(1).alignment = {vertical:'middle', horizontal:'center'};
+      const r0 = row.number - 1;   // 그림 위치는 0부터 셈
+      const [org, name, msg] = await Promise.all([
+        cropInk(e.id + ':org', e.orgImg, e.inkOrg, false),
+        cropInk(e.id + ':name', e.nameImg, e.inkName, false),
+        cropInk(e.id + ':msg:all', e.img, e.ink, false, 240)]);
+      putImg(org, 5, r0, 145, 60); putImg(name, 6, r0, 105, 60); putImg(msg, 7, r0, 490, 88);
+    }
+    const buf = await wb.xlsx.writeBuffer();
+    saveBlob(new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), `Jeonjin_${ymd()}.xlsx`);
+  } catch(err){
+    console.warn(err); await ask('엑셀 파일을 만들지 못했습니다.\n잠시 후 다시 시도해 주세요.', '확인', '닫기');
+  } finally { $('#busy').classList.remove('on'); msgEl.textContent = oldMsg; }
+};
+
+/* ===================== 백업 불러오기 (이미 있는 방명록은 건너뜀) ===================== */
+$('#btnImport').onclick = () => { $('#importFile').value = ''; $('#importFile').click(); };
+$('#importFile').onchange = async ev => {
+  const f = ev.target.files && ev.target.files[0]; if (!f) return;
+  let list;
+  try {
+    const data = JSON.parse(await f.text());
+    list = Array.isArray(data) ? data : data.entries;
+    if (!Array.isArray(list)) throw new Error('형식 오류');
+  } catch(e){ await ask('백업 파일을 읽지 못했습니다.\n전진 방명록의 ‘백업 내보내기’로 만든 파일(.json)인지 확인해 주세요.', '확인', '닫기'); return; }
+  // 방명록 형식이 맞는 것만 (아이디·작성일·손글씨 그림 필수)
+  const valid = list.filter(e => e && typeof e.id === 'string' && typeof e.created === 'string' && !isNaN(Date.parse(e.created)) && typeof e.img === 'string');
+  const have = new Set((await DB.all()).map(e => e.id));
+  const fresh = valid.filter(e => !have.has(e.id));
+  const skip = valid.length - fresh.length, bad = list.length - valid.length;
+  if (!fresh.length){
+    await ask(`새로 불러올 방명록이 없습니다.\n(파일 ${list.length}건 중 이미 있는 것 ${skip}건${bad ? `, 형식이 맞지 않는 것 ${bad}건` : ''})`, '확인', '닫기'); return;
+  }
+  if (!await ask(`백업 파일에서 방명록 ${fresh.length}건을 불러올까요?\n(이미 있는 ${skip}건은 건너뜁니다${bad ? `, 형식이 맞지 않는 ${bad}건 제외` : ''})`, '불러오기', '취소')) return;
+  try {
+    for (const e of fresh){
+      const rec = { id:e.id, created:e.created, org:String(e.org||''), name:String(e.name||''), text:String(e.text||''),
+        img:e.img, orgImg:e.orgImg||'', nameImg:e.nameImg||'', ink:e.ink||null, inkOrg:e.inkOrg||null, inkName:e.inkName||null,
+        pending: !!e.pending || (!e.text && hasInkData(e.ink)) };
+      await DB.put(rec);
+    }
+  } catch(err){ console.warn(err); await ask('불러오는 중 문제가 생겼습니다.\n일부만 불러왔을 수 있습니다.', '확인', '닫기'); renderAdmin(); return; }
+  renderAdmin();
+  await ask(`방명록 ${fresh.length}건을 불러왔습니다.`, '확인', '닫기');
+  recognizePending();
+};
+
 $('#btnExport').onclick = async () => {
   const all = await DB.all();
   const blob = new Blob([JSON.stringify({exported:new Date().toISOString(), count:all.length, entries:all})], {type:'application/json'});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = `전진역사관_방명록_백업_${new Date().toISOString().slice(0,10)}.json`; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  saveBlob(blob, `Jeonjin_${ymd()}.json`);
 };
 
 /* ===================== 무조작 시 홈 복귀 (3분) ===================== */
